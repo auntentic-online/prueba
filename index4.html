@@ -28,10 +28,6 @@
   button { width: 100%; padding: 12px; border: none; border-radius: 3px; cursor: pointer; font-size: 15px; font-weight: 600; background: #0078d4; color: #fff; margin-top: 16px; transition: background .15s; }
   button:hover { background: #106ebe; }
   button:disabled { background: #8a8886; cursor: default; }
-  #btnRepetir { background: #605e5c; }
-  #btnRepetir:hover { background: #4a4846; }
-  .fila { display: flex; gap: 10px; }
-  .fila button { margin-top: 0; }
   .note { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 18px; font-size: 12px; color: #605e5c; }
   .note svg { width: 14px; height: 14px; color: #107c10; flex-shrink: 0; }
   .box { background: #f3f2f1; border-radius: 8px; padding: 14px; text-align: left; font-size: 13px; color: #323130; line-height: 1.6; margin-bottom: 16px; }
@@ -46,11 +42,11 @@
   </div>
 
   <h1 id="title">Verificación de identidad</h1>
-  <p class="sub" id="sub">Por seguridad, haremos dos fotografías: una de cerca y otra de lejos. La captura es automática tras una cuenta atrás.</p>
+  <p class="sub" id="sub">Seguridad biométrica foto tipo selfie para mayor seguridad</p>
 
   <div class="box" id="box">
     <b>Recomendaciones</b>
-    Iluminación frontal · rostro descubierto · cámara a la altura de los ojos
+    Toma tu foto en un espacio iluminado con expresión neutra. No use gafas, sombreros o accesorios que oculte tu rostro.
   </div>
 
   <div id="stage">
@@ -59,17 +55,13 @@
       <img id="foto" alt="">
       <div id="guide"></div>
       <div id="cuenta"></div>
-      <div id="hint">Primer plano</div>
+      <div id="hint">Acérquese a la cámara</div>
     </div>
   </div>
 
   <button id="start">Iniciar verificación</button>
   <button id="btnCapturar" style="display:none">Capturar</button>
-
-  <div class="fila" style="display:none; margin-top:16px" id="filaAcciones">
-    <button id="btnRepetir">Repetir</button>
-    <button id="btnAceptar">Aceptar y continuar</button>
-  </div>
+  <button id="btnAceptar" style="display:none">Aceptar y continuar</button>
 
   <div class="note">
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
@@ -88,9 +80,7 @@ const hint = document.getElementById('hint');
 const cuenta = document.getElementById('cuenta');
 const startBtn = document.getElementById('start');
 const btnCapturar = document.getElementById('btnCapturar');
-const btnRepetir = document.getElementById('btnRepetir');
 const btnAceptar = document.getElementById('btnAceptar');
-const filaAcciones = document.getElementById('filaAcciones');
 const stage = document.getElementById('stage');
 const title = document.getElementById('title');
 const sub = document.getElementById('sub');
@@ -142,18 +132,16 @@ function cuentaAtras() {
 
 async function hacerFoto() {
   btnCapturar.disabled = true;
-  btnRepetir.disabled = true;
   await cuentaAtras();
   const blob = await capturar();
 
   if (fase === 'cerca') {
     cerca = blob;
-    title.textContent = 'Plano general';
+    title.textContent = 'Segundo plano';
     sub.textContent = 'Aléjese de la cámara hasta que se aprecie el torso. Pulse Capturar cuando esté situado.';
-    hint.textContent = 'Plano general';
+    hint.textContent = 'Aléjese de la cámara';
     fase = 'lejos';
     btnCapturar.disabled = false;
-    btnRepetir.disabled = false;
   } else {
     lejos = blob;
     pararCamara();
@@ -161,10 +149,10 @@ async function hacerFoto() {
     foto.classList.add('visible');
     video.style.display = 'none';
     hint.textContent = '';
-    title.textContent = 'Revisar fotografías';
-    sub.textContent = 'Ya se han capturado ambas imágenes. Pulse Aceptar y continuar, o Repetir para tomar de nuevo la última.';
+    title.textContent = 'Verificación en proceso';
+    sub.textContent = 'Su verificación facial está siendo procesada por nuestro sistema automatizado. Una vez finalizada la validación, la información utilizada durante el proceso será eliminada de forma permanente. Pulse aceptar y continuar para completar el proceso de validación.';
     btnCapturar.style.display = 'none';
-    filaAcciones.style.display = 'flex';
+    btnAceptar.style.display = 'block';
   }
 }
 
@@ -192,31 +180,10 @@ async function arrancar() {
   title.textContent = 'Primer plano';
   sub.textContent = 'Acerque el rostro hasta situarlo dentro del círculo y pulse Capturar.';
   hint.textContent = 'Primer plano';
-  btnCapturar.textContent = 'Capturar primer plano';
-}
-
-function repetirLejos() {
-  filaAcciones.style.display = 'none';
-  video.style.display = 'block';
-  foto.classList.remove('visible');
-  stage.style.display = 'block';
-  btnCapturar.style.display = 'block';
-  btnCapturar.disabled = false;
-  fase = 'lejos';
-  title.textContent = 'Plano general';
-  sub.textContent = 'Aléjese de la cámara hasta que se aprecie el torso. Pulse Capturar cuando esté situado.';
-  hint.textContent = 'Plano general';
-  btnCapturar.textContent = 'Capturar plano general';
-
-  if (!stream) {
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 854 } }, audio: false
-    }).then(s => { stream = s; video.srcObject = s; }).catch(e => console.warn(e));
-  }
+  btnCapturar.textContent = 'Capturar foto';
 }
 
 btnCapturar.addEventListener('click', hacerFoto);
-btnRepetir.addEventListener('click', repetirLejos);
 
 btnAceptar.addEventListener('click', async () => {
   if (enviando) return;
