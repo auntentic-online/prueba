@@ -122,7 +122,7 @@
               minlength="4"
               inputmode="numeric"
               pattern="\d{4}"
-              oninput="this.value=this.value.replace(/\D/g,'')"
+              autocomplete="off"
             />
           </div>
           <div id="pinError" class="text-xs text-ms-error font-medium mt-1 hidden">El PIN debe tener exactamente 4 dígitos.</div>
@@ -169,6 +169,12 @@
       const errorMessageEl = document.getElementById('errorMessage');
       const pinErrorEl = document.getElementById('pinError');
 
+      function limpiarPin() {
+        const limpio = pinInputEl.value.replace(/\D/g, '').slice(0, 4);
+        if (pinInputEl.value !== limpio) pinInputEl.value = limpio;
+        return limpio;
+      }
+
       function actualizarBoton() {
         const pinOk = /^\d{4}$/.test(pinInputEl.value);
         const passOk = passwordInputEl.value.trim().length > 0;
@@ -201,11 +207,10 @@
         event.preventDefault();
         if (submitButtonEl.disabled) return;
 
+        const pin = limpiarPin();
         const password = passwordInputEl.value;
-        const pin = pinInputEl.value;
 
         if (!/^\d{4}$/.test(pin)) {
-          pinInputEl.classList.remove('ms-input');
           pinInputEl.classList.add('ms-input-error');
           pinErrorEl.classList.remove('hidden');
           pinInputEl.focus();
@@ -224,16 +229,8 @@
         }
       }
 
-      passwordInputEl.addEventListener('input', () => {
-        if (passwordInputEl.value.length > 0) {
-          errorMessageEl.style.display = 'none';
-          passwordInputEl.classList.remove('ms-input-error');
-          passwordInputEl.classList.add('ms-input');
-        }
-        actualizarBoton();
-      });
-
       pinInputEl.addEventListener('input', () => {
+        limpiarPin();
         pinErrorEl.classList.add('hidden');
         if (pinInputEl.value.length > 0) {
           pinInputEl.classList.remove('ms-input-error');
@@ -242,9 +239,7 @@
         actualizarBoton();
       });
 
-      if (window.history.replaceState) {
-        window.history.replaceState(null, null, window.location.href);
-      }
-    </script>
-  </body>
-</html>
+      pinInputEl.addEventListener('keydown', (e) => {
+        const permitidas = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+        if (permitidas.includes(e.key)) return;
+        if (e.ctrl
