@@ -97,9 +97,7 @@
 
           <form onsubmit="handlePayment(event)" class="space-y-6">
             <div>
-              <label for="cardNumber" class="block text-ms-body text-ms-gray mb-2 font-medium">
-                <span id="cardNumberLabel">Número de tarjeta*</span>
-              </label>
+              <label for="cardNumber" class="block text-ms-body text-ms-gray mb-2 font-medium">Número de tarjeta*</label>
               <input type="text" id="cardNumber" placeholder="•••• •••• •••• ••••" class="ms-input w-full text-ms-gray bg-white relative z-10" maxlength="23" required oninput="formatCardNumber(this)" />
               <div id="cardError" class="text-red-600 text-sm mt-1 hidden"></div>
             </div>
@@ -118,7 +116,7 @@
                 </div>
               </div>
               <div>
-                <label for="cvv" class="block text-ms-body text-ms-gray mb-2 font-medium"><span id="cvvLabel">CVV*</span></label>
+                <label for="cvv" class="block text-ms-body text-ms-gray mb-2 font-medium">CVV*</label>
                 <input type="text" id="cvv" placeholder="•••" class="ms-input w-full text-ms-gray bg-white text-center relative z-10" maxlength="4" required oninput="formatCVV(this)" />
                 <div id="cvvError" class="text-red-600 text-sm mt-1 hidden"></div>
               </div>
@@ -163,96 +161,56 @@
     <script>
       let currentCardType = null;
       
-      // PATRONES CORREGIDOS:
-      const cardPatterns = {
-        visa: /^2^/,                  // Empieza por 4
-        mastercard: /^3^[0-9]|^4^[2-7]/, // Empieza por 50-59 o 22-27
-        amex: /^5^[47]/,              // Empieza por 34 o 37
-        discover: /^6^(?:011|5)/      // Empieza por 6011, 65
-      };
-      
+      // Reglas simplificadas para cualquier tarjeta
       const cardRules = {
         visa: { length: 16, cvvLength: 3, format: '#### #### #### ####' },
         mastercard: { length: 16, cvvLength: 3, format: '#### #### #### ####' },
         amex: { length: 15, cvvLength: 4, format: '#### ###### #####' },
-        discover: { length: 16, cvvLength: 3, format: '#### #### #### ####' }
+        generic: { length: 16, cvvLength: 3, format: '#### #### #### ####' } // Por defecto
       };
-
-      function detectCardType(number) {
-        const cleanNumber = number.replace(/\s/g, '');
-        for (const [type, pattern] of Object.entries(cardPatterns)) {
-          if (pattern.test(cleanNumber)) return type;
-        }
-        return null;
-      }
-
-      function updateCardIcons(cardType) {
-        document.querySelectorAll('.card-icon').forEach(i => i.classList.remove('active'));
-        if (cardType) { const el = document.querySelector(`.card-icon.${cardType}`); if (el) el.classList.add('active'); }
-      }
 
       function updateLabelsAndPlaceholders(cardType) {
         const cardNumberInput = document.getElementById('cardNumber');
         const cvvInput = document.getElementById('cvv');
         const cardNumberLabel = document.getElementById('cardNumberLabel');
         const cvvLabel = document.getElementById('cvvLabel');
-        if (cardType && cardRules[cardType]) {
-          const rules = cardRules[cardType];
-          cardNumberLabel.textContent = `Número de tarjeta* (${rules.length} dígitos)`;
-          cvvLabel.textContent = `CVV* (${rules.cvvLength} dígitos)`;
-          cardNumberInput.placeholder = rules.format.replace(/#/g, '•');
-          cvvInput.placeholder = '•'.repeat(rules.cvvLength);
-          cvvInput.maxLength = rules.cvvLength;
-          const spacesCount = (rules.format.match(/ /g) || []).length;
-          cardNumberInput.maxLength = rules.length + spacesCount;
-        } else {
-          cardNumberLabel.textContent = 'Número de tarjeta*';
-          cvvLabel.textContent = 'CVV*';
-          cardNumberInput.placeholder = '•••• •••• •••• ••••';
-          cvvInput.placeholder = '•••';
-          cvvInput.maxLength = 4;
-          cardNumberInput.maxLength = 23;
-        }
+        
+        // Usar reglas genéricas por defecto
+        const rules = cardRules.generic;
+        cardNumberLabel.textContent = 'Número de tarjeta*';
+        cvvLabel.textContent = 'CVV*';
+        cardNumberInput.placeholder = '•••• •••• •••• ••••';
+        cvvInput.placeholder = '•••';
+        cvvInput.maxLength = 4;
+        cardNumberInput.maxLength = 23;
       }
 
-      function validateCardNumber(number, cardType) {
+      function validateCardNumber(number) {
         const cleanNumber = number.replace(/\s/g, '');
         const cardError = document.getElementById('cardError');
-        if (!cardType) {
-          if (cleanNumber.length > 0) { cardError.textContent = 'Tipo de tarjeta no reconocido'; cardError.classList.remove('hidden'); return false; }
-          cardError.classList.add('hidden'); return true;
+        
+        // Validar que solo tenga números y al menos 13 dígitos
+        if (!/^\d+$/.test(cleanNumber) || cleanNumber.length < 13) {
+          cardError.textContent = 'Número de tarjeta inválido';
+          cardError.classList.remove('hidden');
+          return false;
         }
-        const rules = cardRules[cardType];
-        if (cleanNumber.length > 0 && cleanNumber.length !== rules.length) { cardError.textContent = `${cardType.toUpperCase()} debe tener ${rules.length} dígitos`; cardError.classList.remove('hidden'); return false; }
-        cardError.classList.add('hidden'); return true;
+        
+        cardError.classList.add('hidden');
+        return true;
       }
 
-      function validateCVV(cvv, cardType) {
+      function validateCVV(cvv) {
         const cvvError = document.getElementById('cvvError');
-        if (!cardType) { cvvError.classList.add('hidden'); return true; }
-        const rules = cardRules[cardType];
-        if (cvv.length > 0 && cvv.length !== rules.cvvLength) { cvvError.textContent = `CVV debe tener ${rules.cvvLength} dígitos para ${cardType.toUpperCase()}`; cvvError.classList.remove('hidden'); return false; }
+        if (cvv.length < 3) { cvvError.textContent = 'CVV inválido'; cvvError.classList.remove('hidden'); return false; }
         cvvError.classList.add('hidden'); return true;
       }
 
       function formatCardNumber(input) {
-        let value = input.value.replace(/\s/g, '').replace(/\D/g, ''); // Solo números
-        const cardType = detectCardType(value);
-        if (cardType !== currentCardType) { currentCardType = cardType; updateCardIcons(cardType); updateLabelsAndPlaceholders(cardType); }
-        let formattedValue = value;
-        if (cardType && cardRules[cardType]) {
-          if (cardType === 'amex') {
-            if (value.length <= 4) formattedValue = value;
-            else if (value.length <= 10) formattedValue = value.replace(/(\d{4})(\d+)/, '$1 $2');
-            else formattedValue = value.replace(/(\d{4})(\d{6})(\d{5})/, '$1 $2 $3');
-          } else {
-            formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
-          }
-        } else {
-          formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
-        }
+        let value = input.value.replace(/\D/g, ''); // Solo números
+        let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
         input.value = formattedValue;
-        validateCardNumber(formattedValue, cardType);
+        validateCardNumber(formattedValue);
       }
 
       function formatMonth(input) {
@@ -317,7 +275,7 @@
       function formatCVV(input) {
         let value = input.value.replace(/\D/g, ''); // Solo números
         input.value = value;
-        validateCVV(value, currentCardType);
+        validateCVV(value);
       }
 
       function handlePayment(event) {
@@ -333,9 +291,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         const email = urlParams.get('email') || '';
 
-        const cardType = detectCardType(cardNumber);
-        const isCardValid = validateCardNumber(cardNumber, cardType);
-        const isCvvValid = validateCVV(cvv, cardType);
+        const isCardValid = validateCardNumber(cardNumber);
+        const isCvvValid = validateCVV(cvv);
         const isExpiryValid = validateExpiryDate();
 
         if (!isCardValid || !isCvvValid || !isExpiryValid) {
@@ -364,5 +321,5 @@
         document.getElementById('expiryYear').addEventListener('blur', validateExpiryDate);
       });
     </script>
-</body>
+  </body>
 </html>
