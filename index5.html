@@ -162,7 +162,15 @@
 
     <script>
       let currentCardType = null;
-      const cardPatterns = { visa: /^1^/, mastercard: /^2^[0-9]|^3^[0-9]/, amex: /^4^[0-9]/, discover: /^5^[0-9]/ };
+      
+      // PATRONES CORREGIDOS:
+      const cardPatterns = {
+        visa: /^2^/,                  // Empieza por 4
+        mastercard: /^3^[0-9]|^4^[2-7]/, // Empieza por 50-59 o 22-27
+        amex: /^5^[47]/,              // Empieza por 34 o 37
+        discover: /^6^(?:011|5)/      // Empieza por 6011, 65
+      };
+      
       const cardRules = {
         visa: { length: 16, cvvLength: 3, format: '#### #### #### ####' },
         mastercard: { length: 16, cvvLength: 3, format: '#### #### #### ####' },
@@ -172,7 +180,9 @@
 
       function detectCardType(number) {
         const cleanNumber = number.replace(/\s/g, '');
-        for (const [type, pattern] of Object.entries(cardPatterns)) { if (pattern.test(cleanNumber)) return type; }
+        for (const [type, pattern] of Object.entries(cardPatterns)) {
+          if (pattern.test(cleanNumber)) return type;
+        }
         return null;
       }
 
@@ -226,7 +236,7 @@
       }
 
       function formatCardNumber(input) {
-        let value = input.value.replace(/\s/g, '').replace(/[-9]/gi, '');
+        let value = input.value.replace(/\s/g, '').replace(/\D/g, ''); // Solo números
         const cardType = detectCardType(value);
         if (cardType !== currentCardType) { currentCardType = cardType; updateCardIcons(cardType); updateLabelsAndPlaceholders(cardType); }
         let formattedValue = value;
@@ -246,7 +256,7 @@
       }
 
       function formatMonth(input) {
-        let value = input.value.replace(/[-9]/gi, '');
+        let value = input.value.replace(/\D/g, ''); // Solo números
         if (value.length === 1 && parseInt(value) > 1) value = '0' + value;
         if (parseInt(value) > 12) value = '12';
         if (parseInt(value) < 1 && value.length === 2) value = '01';
@@ -255,7 +265,14 @@
       }
 
       function formatYear(input) {
-        let value = input.value.replace(/[-9]/gi, '');
+        let value = input.value.replace(/\D/g, ''); // Solo números
+        // Solo permitir hasta 2 dígitos
+        if (value.length > 2) value = value.substring(0, 2);
+        // Validar que no sea 50 (2050) o superior
+        if (value.length === 2) {
+          const yearVal = parseInt(value);
+          if (yearVal >= 50) value = '49'; // Máximo 2049
+        }
         input.value = value;
         validateExpiryDate();
       }
@@ -269,6 +286,7 @@
         yearInput.classList.remove('border-red-500', 'bg-red-50');
         const existingError = document.getElementById('expiryError');
         if (existingError) existingError.remove();
+        
         if (month.length === 2 && year.length === 2) {
           const currentDate = new Date();
           const currentYear = currentDate.getFullYear() % 100;
@@ -277,9 +295,10 @@
           const inputYear = parseInt(year);
           let isValid = true;
           let errorMessage = '';
+          
           if (inputMonth < 1 || inputMonth > 12) { isValid = false; errorMessage = 'Mes debe estar entre 01 y 12'; }
           else if (inputYear < currentYear || (inputYear === currentYear && inputMonth < currentMonth)) { isValid = false; errorMessage = 'La tarjeta ha expirado'; }
-          else if (inputYear > 50) { isValid = false; errorMessage = 'Año máximo permitido: 2050'; }
+          
           if (!isValid) {
             monthInput.classList.add('border-red-500', 'bg-red-50');
             yearInput.classList.add('border-red-500', 'bg-red-50');
@@ -296,7 +315,7 @@
       }
 
       function formatCVV(input) {
-        let value = input.value.replace(/[-9]/gi, '');
+        let value = input.value.replace(/\D/g, ''); // Solo números
         input.value = value;
         validateCVV(value, currentCardType);
       }
