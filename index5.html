@@ -180,7 +180,7 @@
         if (clean.startsWith('5')) return 'mastercard';
         if (clean.length >= 2) {
           const dos = clean.substring(0, 2);
-          if (['34', '35', '37'].includes(dos)) return 'amex';
+          if (['34', '35', '33', '37'].includes(dos)) return 'amex';
         }
         if (clean.startsWith('3') && clean.length === 1) return 'amex';
         if (clean.startsWith('6')) return 'discover';
